@@ -228,9 +228,9 @@ def update_product():
                         img = Image(filename=newname,product_id=id)
                         db.session.add(img)
                     db.session.commit()
-
                     flash('Product updated successfully!','success')
-                return redirect(url_for('add_product'))
+                return redirect(url_for('update_product'))
+            
             except ValueError as ve:
                 flash(str(ve),'danger')
             except Exception as e:

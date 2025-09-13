@@ -4,50 +4,157 @@
 <title>User Checkout - Hand of God</title>
 {% endblock %}
 
-
 {% block style %}
 <style>
+
+:root {
+        --primary: #2c3e50;
+        --secondary: #e74c3c;
+        --accent: #3498db;
+        --light: #ecf0f1;
+        --dark: #2c3e50;
+        --success: #27ae60;
+        --warning: #f39c12;
+    }
+
    input, td, th {
         text-align: center !important;
+    }
+
+   .checkout-container {
+        background: #f9f9f9;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+   }
+
+   .checkout-header {
+        font-weight: 700;
+        font-size: 1.6rem;
+        margin-bottom: 20px;
+        text-align: center;
+        color: #333;
+   }
+
+   table thead {
+        background: #343a40;
+        color: #fff;
+   }
+
+   table tbody tr {
+        vertical-align: middle;
+   }
+
+   .total-row {
+        background: #f1f1f1;
+        font-weight: 700;
+        font-size: 1.2rem;
+    }
+
+   .btn-pay {
+        border-radius: 30px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        padding: 12px;
+   }
+
+   .navbar {
+        box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        padding: 0.8rem 1rem;
+    }
+    
+    .nav-link {
+        color: var(--dark);
+        font-weight: 500;
+        padding: 0.5rem 1rem !important;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+        margin: 0 2px;
+    }
+    
+    .nav-link:hover, .nav-link.active {
+        color: var(--secondary) !important;
+        background-color: rgba(231, 76, 60, 0.1);
+        transform: translateY(-2px);
+    }
+
+    footer {
+        background: var(--dark);
+        color: white;
+        padding: 40px 0 20px;
+        margin-top: 50px;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="my-5">
-    {% set messages = get_flashed_messages(with_categories=True) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ category }} 
-                    alert-dismissible fade show mx-5" role="alert">
-              {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-      {% endfor %}
-  
-    {% endif %}
-  </div>
-<form action="url_for('remove_item',id=id)" method="post">
-    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-    <table class="table table-dark">
-        <thead>
-            <tr>
-                <th>S/N</th><th>Product Name</th><th>Price</th></th><th>Quantity</th><th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for c in check %}
-            <input type="hidden" name = prod_id value="{{item.cart.prod_id}}">
-            <input type="hidden" name = cart_id value="{{item.cart_id}}">
-            <tr>
-                <td>{{loop.index}}</td><td>{{c.cart.incart.prod_name}}</td><td class="price" name="price">{{item.cart.amount}}</td><td style="width: 15%;"><input class="form-control qty" type="number" name="quantity" value="1"></td><td><a class="btn btn-danger btn-sm" href="{{url_for('remove_item',id=item.cart_id)}}">Remove item</a></td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    <div style='text-align: center;'>
-        <button class="btn btn-outline-dark form-control" type="submit">Proceed To Checkout</button>
-    </div>
-</form>
+<div class="container my-5 checkout-container">
 
+    <div class="checkout-header">💳 Checkout Summary</div>
+
+    <div class="my-4">
+        {% set messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} 
+                        alert-dismissible fade show" role="alert">
+                  {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+    </div>
+
+    <form action="{{url_for('insert_order')}}" method="post">
+        <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle shadow-sm">
+                <thead>
+                    <tr>
+                        <th>S/N</th>
+                        <th>Product Name</th>
+                        <th>Price (₦)</th>
+                        <th>Quantity</th>
+                        <th>Payable (₦)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in cart %}
+                    <input type="hidden" name="cart_id[]" value="{{item.cart_id}}">
+                    <input type="hidden" name="prod_id[]" value="{{item.cart.prod_id}}">
+                    <input type="hidden" name="price[]" value="{{item.cart_amt}}">
+                    <input type="hidden" name="quantity[]" value="{{item.cart_qty}}">
+
+                    <tr>
+                        <td>{{loop.index}}</td>
+                        <td class="fw-semibold">{{item.cart.prod_name}}</td>
+                        <td>₦ {{item.cart_amt}}</td>
+                        <td>{{item.cart_qty}}</td>
+                        <td>
+                            ₦ {{item.cart_amt * item.cart_qty}}
+                            <input type="hidden" name="payable[]" value="{{item.cart_amt * item.cart_qty}}">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-end">
+                            Total Amount Payable
+                        </td>
+                        <td>
+                            ₦ {{ total }}
+                            <input type="hidden" name="total_payable" value="{{total}}">
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-4" style="text-align: center;">
+            <button class="btn btn-dark btn-pay w-100" type="submit">
+                Proceed To Make Payment <i class="fas fa-arrow-right ms-2"></i>
+            </button>
+        </div>
+    </form>
+</div>
 {% endblock %}

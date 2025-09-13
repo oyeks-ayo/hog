@@ -12,8 +12,8 @@ class UserSignUpForm(FlaskForm):
     email = EmailField('Email Address',validators=[data_required(message='You did not type any email address!'), Email(message='You email must be correct and valid!')])
     username = StringField('Username', validators=[data_required(message='You must supply your username!')])
     phone = StringField('Phone Number', validators=[data_required(message='You must supply your phone number!'), Length(min=11, max=15, message='Phone number must be between 11 and 15 characters')])
-    password = PasswordField('Password:',validators=[data_required(message='Password cannot be empty!')])
-    cpassword = PasswordField('Confirm Password:',validators=[data_required(message='Password cannot be empty!')])
+    password = PasswordField('Password',validators=[data_required(message='Password cannot be empty!')])
+    cpassword = PasswordField('Confirm Password',validators=[data_required(message='Password cannot be empty!')])
     submit = SubmitField('Submit')
 
     class Meta:

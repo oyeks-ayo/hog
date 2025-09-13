@@ -3,6 +3,9 @@ from flask_sqlalchemy import SQLAlchemy # type: ignore
 
 db = SQLAlchemy()
 
+def utc_now_no_seconds():
+    return datetime.utcnow().replace(second=0, microsecond=0)
+
 
 class Admin(db.Model):
     __tablename__ = 'admin'
@@ -11,7 +14,7 @@ class Admin(db.Model):
     email = db.Column(db.String(100), unique=True, nullable=False)
     phone = db.Column(db.String(100))
     password = db.Column(db.String(200), nullable=False)
-    date_reg = db.Column(db.DateTime, default=datetime.utcnow)
+    date_reg = db.Column(db.DateTime, default=datetime.utcnow) # type: ignore
 
 
 class Users(db.Model):
@@ -24,7 +27,7 @@ class Users(db.Model):
     user_dp = db.Column(db.String(100))
     phone = db.Column(db.String(100), nullable=False)
     pwd = db.Column(db.String(255),nullable=False)
-    regdate = db.Column(db.DateTime, default=datetime.utcnow)
+    regdate = db.Column(db.DateTime, default=datetime.utcnow) # type: ignore
 
 
 class Product(db.Model):
@@ -35,7 +38,7 @@ class Product(db.Model):
     status = db.Column(db.String(100))
     category = db.Column(db.String(100))
     quantity = db.Column(db.Integer)
-    dateadded = db.Column(db.DateTime, default=datetime.utcnow)
+    dateadded = db.Column(db.DateTime, default=datetime.utcnow) # type: ignore
 
     # one-to-many relationship: one product → many images
     images = db.relationship('Image', backref='product', lazy=True, cascade="all, delete-orphan")
@@ -61,6 +64,9 @@ class Carts(db.Model):
     cart_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     cart_prod_id = db.Column(db.Integer, db.ForeignKey('product.prod_id'))
     cart_user_id = db.Column(db.Integer, db.ForeignKey('users.user_id'))
+    cart_amt = db.Column(db.Integer)
+    cart_qty = db.Column(db.Integer)
+    cart_payable = db.Column(db.Integer)
 
     cart = db.relationship('Users', backref='mycart')
     cart = db.relationship('Product',backref='incart')
@@ -70,10 +76,10 @@ class Orders(db.Model):
     order_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     order_status = db.Column(db.Enum('1','0'), default=1)
     order_userid = db.Column(db.Integer, db.ForeignKey('users.user_id'))
-    order_date = db.Column(db.DateTime, default=datetime.utcnow)
+    order_date = db.Column(db.DateTime, default=datetime.utcnow) # type: ignore
     order_total = db.Column(db.Float(), nullable=True)
 
-    guest = db.relationship('Users', backref='myorders')
+    user = db.relationship('Users', backref='myorders')
 
 class OrderDetails(db.Model):
     __tablename__ = 'orderdetails'
@@ -81,7 +87,7 @@ class OrderDetails(db.Model):
     details_prod_id = db.Column(db.Integer, db.ForeignKey('product.prod_id'))
     details_orderid = db.Column(db.Integer, db.ForeignKey('orders.order_id'))
 
-    user = db.relationship('Orders', backref='details_order')
+    order = db.relationship('Orders', backref='details_order')
     orddetail = db.relationship('Product',backref='order_detail')
 
 
@@ -92,7 +98,7 @@ class Payment(db.Model):
     pay_order = db.Column(db.Integer, db.ForeignKey('orders.order_id'))
     pay_amt = db.Column(db.Float(), nullable=True)
     pay_ref = db.Column(db.String(200), nullable=False)
-    pay_date = db.Column(db.DateTime, default=datetime.utcnow)
+    pay_date = db.Column(db.DateTime, default=datetime.utcnow) # type: ignore
     pay_status = db.Column(db.Enum('pending','paid','failed'), default='pending')
     pay_actual = db.Column(db.Float(), nullable=True)
     pay_data = db.Column(db.Text, nullable=True)
@@ -105,16 +111,18 @@ class Payment(db.Model):
     paid_order = db.relationship('Orders', backref='paymentorder')
 
 
-class Checkout(db.Model):
-    __tablename__ = 'checkout'
+class History(db.Model):
+    __tablename__ = 'history'
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    cart_id = db.Column(db.Integer,db.ForeignKey('carts.cart_id'))
     prod_id = db.Column(db.Integer,db.ForeignKey('product.prod_id'))
     user_id = db.Column(db.Integer,db.ForeignKey('users.user_id'))
     price = db.Column(db.Float)
     quantity = db.Column(db.Integer)
+    amt_payable = db.Column(db.Integer)
+    total = db.Column(db.Float())
+    date = db.Column(db.DateTime, default=datetime.utcnow)
 
-    user = db.relationship('Users', backref='mycheckout')
-    cart = db.relationship('Carts', backref='checkout')
+    user = db.relationship('Users', backref='history')
+    product = db.relationship('Product', backref='hist')
 

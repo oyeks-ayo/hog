@@ -4,50 +4,195 @@
 <title>User Cart - Hand of God</title>
 {% endblock %}
 
-
 {% block style %}
 <style>
+
+:root {
+        --primary: #2c3e50;
+        --secondary: #e74c3c;
+        --accent: #3498db;
+        --light: #ecf0f1;
+        --dark: #2c3e50;
+        --success: #27ae60;
+        --warning: #f39c12;
+    }
+    
    input, td, th {
         text-align: center !important;
+    }
+
+   .cart-container {
+        background: #f9f9f9;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+   }
+
+   .cart-header {
+        font-weight: 700;
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+        text-align: center;
+        color: #333;
+   }
+
+   table thead {
+        background: #343a40;
+        color: #fff;
+   }
+
+   table tbody tr {
+        vertical-align: middle;
+   }
+
+   .btn-outline-dark {
+        border-radius: 30px;
+   }
+
+   .btn-outline-danger {
+        border-radius: 30px;
+   }
+
+   .empty-cart {
+        text-align: center;
+        background: linear-gradient(135deg, #ffefba, #ffffff);
+        border-radius: 12px;
+        box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        height: 400px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+   }
+
+   .empty-cart h3 {
+        font-weight: 600;
+        color: #333;
+   }
+
+   .empty-cart p {
+        font-size: 1.1rem;
+        margin-top: 10px;
+   }
+
+   .navbar {
+        box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        padding: 0.8rem 1rem;
+    }
+    
+    .nav-link {
+        color: var(--dark);
+        font-weight: 500;
+        padding: 0.5rem 1rem !important;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+        margin: 0 2px;
+    }
+    
+    .nav-link:hover, .nav-link.active {
+        color: var(--secondary) !important;
+        background-color: rgba(231, 76, 60, 0.1);
+        transform: translateY(-2px);
+    }
+
+    footer {
+        background: var(--dark);
+        color: white;
+        padding: 40px 0 20px;
+        margin-top: 50px;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="my-5">
-    {% set messages = get_flashed_messages(with_categories=True) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ category }} 
-                    alert-dismissible fade show mx-5" role="alert">
-              {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-      {% endfor %}
-  
-    {% endif %}
-  </div>
-<form action="{{url_for('checkout',id=id)}}" method="post">
-    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-    <table class="table table-dark">
-        <thead>
-            <tr>
-                <th>S/N</th><th>Product Name</th><th>Price</th></th><th>Quantity</th><th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in items %}
-            <input type="hidden" name = prod_id value="{{item.cart.prod_id}}">
-            <input type="hidden" name = cart_id value="{{item.cart_id}}">
-            <tr>
-                <td>{{loop.index}}</td><td>{{item.cart.prod_name}}</td><td class="price" name="price">{{item.cart.amount}}</td><td style="width: 15%;"><input class="form-control qty" type="number" name="quantity" value="1"></td><td><a class="btn btn-danger btn-sm" href="{{url_for('remove_item',id=item.cart_id)}}">Remove item</a></td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    <div style='text-align: center;'>
-        <button class="btn btn-outline-dark form-control" type="submit">Proceed To Checkout</button>
-    </div>
-</form>
+<div class="container my-5 cart-container">
 
+    <div class="cart-header">🛒 Your Shopping Cart</div>
+
+    <div class="my-4">
+        {% set messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} 
+                        alert-dismissible fade show" role="alert">
+                  {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+    </div>
+
+    <form action="{{url_for('checkout_db')}}" method="post">
+        <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+        
+        {% if items %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle shadow-sm">
+                <thead>
+                    <tr>
+                        <th>S/N</th>
+                        <th>Product Name</th>
+                        <th>Price (₦)</th>
+                        <th>Quantity</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{loop.index}}</td>
+                        <td class="fw-semibold">{{item.cart.prod_name}}</td>
+                        
+                        <!-- store IDs as arrays -->
+                        <input type="hidden" name="cart_id[]" value="{{item.cart_id}}">
+                        <input type="hidden" name="prod_id[]" value="{{item.cart.prod_id}}">
+                        
+                        <td style="width: 15%;">
+                            <input class="form-control text-center" type="number" 
+                                   name="price[]" value="{{item.cart.amount}}" readonly>
+                        </td>
+                        <td style="width: 15%;">
+                            <input class="form-control text-center" type="number" 
+                                   name="quantity[]" value="{{item.cart_qty or 1}}">
+                        </td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-danger" 
+                               href="{{url_for('remove_item',id=item.cart_id)}}">
+                                <i class="fas fa-trash-alt"></i> Remove
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-8 mb-2">
+                <button class="btn btn-outline-dark w-100" type="submit">
+                    Proceed To Checkout <i class="fas fa-arrow-right ms-2"></i>
+                </button>
+            </div>
+            <div class="col-md-4 mb-2">
+                <a class="btn btn-outline-danger w-100" href="{{url_for('empty_cart')}}">
+                    Empty Cart <i class="fas fa-times-circle ms-2"></i>
+                </a>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="empty-cart">
+            <h3>{{user.fname}}, Your Cart Is Empty</h3>
+            <p>
+                Proceed to 
+                <a class="badge text-bg-success text-decoration-none px-2 py-1" 
+                   href="{{url_for('home')}}">
+                   Home
+                </a> 
+                to add products.
+            </p>
+        </div>
+        {% endif %}
+    </form>
+</div>
 {% endblock %}
